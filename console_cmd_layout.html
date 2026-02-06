@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Console Command Layout</title>
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            width: 100vw;
+        }
+        .container {
+            width: 100vw;
+            height: 100vh;
+            background: #fff;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            width: 100%;
+            padding: 24px 0 16px 32px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+            flex-shrink: 0;
+        }
+        .footer {
+            width: 100%;
+            padding: 16px 0 16px 32px;
+            border-top: 1px solid #ddd;
+            text-align: left;
+            flex-shrink: 0;
+        }
+        .main {
+            flex: 1 1 auto;
+            display: flex;
+            width: 100%;
+            min-height: 0;
+            height: 100%;
+        }
+        .left-frame {
+            width: 30%;
+            min-width: 200px;
+            padding: 32px 16px 16px 32px;
+            text-align: left;
+            background: #fafafa;
+            overflow-y: auto;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .right-frame {
+            width: 60%;
+            min-width: 300px;
+            padding: 32px 32px 16px 16px;
+            text-align: left;
+            overflow-y: auto;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        h1, h2 {
+            color: #333;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background: #eee;
+        }
+        tr:hover {
+            background: #f9f9f9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 style="margin:0;">Console Command Layout</h1>
+        </div>
+        <div class="main">
+            <div class="left-frame">
+                <h2 style="margin-top:0;">CMD Data Functionality</h2>
+                <div style="margin-bottom:12px;">
+                    <input id="searchInput" type="text" placeholder="Search..." style="width:60%; padding:4px;" />
+                    <button id="searchBtn">&gt;&gt; Get</button>
+                </div>
+                <div style="margin-bottom:0; display:flex; align-items:center; gap:4px;">
+                    <input id="addInput" type="text" placeholder="Add new command..." style="width:60%; padding:4px;" />
+                    <button id="addBtn">&gt;&gt; Put</button>
+                </div>
+                <div style="margin-bottom:12px; display:flex; align-items:center; gap:4px; text-align:left;">
+                    <button id="clearAddInputBtn" title="Clear input">Clear input</button>
+                    <input id="removeRowInput" type="number" min="1" placeholder="Row #" style="width:60px; padding:4px;" title="Row number to remove" />
+                    <button id="removeLastCmdBtn" title="Remove row">&lt;&lt; Remove</button>
+                </div>
+                <br>
+                <div id="removeFeedback" style="color:#b00; font-size:0.95em; min-height:1.2em; margin-bottom:8px;"></div>
+                <hr style="margin:8px 0;">
+                <button id="readCmdBtn" style="margin-bottom:16px;">Read console_cmd.txt</button>
+                <pre id="cmdFileContent" style="background:#eee; padding:12px; border-radius:6px; min-height:100px; white-space:pre-wrap; margin-top:8px;"></pre>
+                <script>
+                // Read file button
+                document.getElementById('readCmdBtn').addEventListener('click', function() {
+                    fetch('console_cmd.txt')
+                        .then(response => {
+                            if (!response.ok) throw new Error('File not found');
+                            return response.text();
+                        })
+                        .then(data => {
+                            document.getElementById('cmdFileContent').textContent = data;
+                        })
+                        .catch(err => {
+                            document.getElementById('cmdFileContent').textContent = 'Error: ' + err.message;
+                        });
+                });
+
+                // Search (Get) button
+                function performSearch() {
+                    var searchValue = document.getElementById('searchInput').value.trim().toLowerCase();
+                    var table = document.querySelector('.right-frame table');
+                    var result = [];
+                    if (searchValue && table) {
+                        var rows = table.querySelectorAll('tbody tr');
+                        rows.forEach(function(row) {
+                            var cells = row.querySelectorAll('td');
+                            // Only use the command cell (second cell) for search and result
+                            var commandCell = cells[1] ? cells[1].innerText : '';
+                            if (commandCell.toLowerCase().includes(searchValue)) {
+                                result.push(commandCell);
+                            }
+                        });
+                    }
+                    if (result.length > 0) {
+                        document.getElementById('cmdFileContent').textContent = result.join('\n---\n');
+                    } else {
+                        document.getElementById('cmdFileContent').textContent = 'No match found.';
+                    }
+                }
+                document.getElementById('searchBtn').addEventListener('click', performSearch);
+                document.getElementById('searchInput').addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') performSearch();
+                });
+
+                // Add (Put) button
+                function performAdd() {
+                    var addValue = document.getElementById('addInput').value.trim();
+                    if (!addValue) return;
+                    var table = document.querySelector('.right-frame table tbody');
+                    var rowCount = table.querySelectorAll('tr').length + 1;
+                    var newRow = document.createElement('tr');
+                    newRow.innerHTML = '<td>' + rowCount + '</td><td colspan="2">' + addValue.replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</td>';
+                    table.appendChild(newRow);
+                    document.getElementById('addInput').value = '';
+                }
+                function removeLastCmd() {
+                    var table = document.querySelector('.right-frame table tbody');
+                    var rows = table.querySelectorAll('tr');
+                    if (rows.length > 0) {
+                        table.removeChild(rows[rows.length - 1]);
+                    }
+                }
+                document.getElementById('addBtn').addEventListener('click', performAdd);
+                document.getElementById('removeLastCmdBtn').addEventListener('click', removeLastCmd);
+                document.getElementById('addInput').addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') performAdd();
+                });
+                </script>
+            </div>
+            <div class="right-frame">
+                <h2 style="margin-top:0;">CMD Data</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="text-align:left;">#</th>
+                            <th style="text-align:left;">Command</th>
+                            <th style="text-align:left;">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td>.\pre_review_checks.ps1 -FilePath AI2.txt</td>
+                            <td>Run automated pre-review checks on AI2.txt to find spelling errors, broken links, missing sections, and outdated dates.</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td>.\create_basic_html.bat MyNewFile.html</td>
+                            <td>Run a batch file to create a new HTML file</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td>.\create_basic_html.ps1 -FileName MyNewFile.html</td>
+                            <td>Run a PowerShell script to create a new HTML file</td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td>.\stats_update_script.ps1 -PortalPath AI_portal.html</td>
+                            <td>Update portal statistics (if script exists)</td>
+                        </tr>
+                        <tr>
+                            <td>5</td>
+                            <td>Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned</td>
+                            <td>Allow script execution for current user</td>
+                        </tr>
+                        <tr>
+                            <td>6</td>
+                            <td>Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass</td>
+                            <td>Allow script execution for current session only (temporary)</td>
+                        </tr>
+                        <tr>
+                            <td>7</td>
+                            <td>Get-Content .\AI2.txt</td>
+                            <td>Display the content of a file</td>
+                        </tr>
+                        <tr>
+                            <td>8</td>
+                            <td>Get-ChildItem</td>
+                            <td>List files in the current directory</td>
+                        </tr>
+                        <tr>
+                            <td>9</td>
+                            <td>Get-Location</td>
+                            <td>Show current directory path</td>
+                        </tr>
+                        <tr>
+                            <td>10</td>
+                            <td>provide feedback OPT</td>
+                            <td>Request feedback or clarification on a specific paragraph or section, using the One Paragraph at a Time (OPT) workflow.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="footer">
+            <p style="margin:0;">Footer: All text left aligned in this section.</p>
+        </div>
+    </div>
+</body>
+</html>
